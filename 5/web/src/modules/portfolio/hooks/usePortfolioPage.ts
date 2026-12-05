@@ -10,6 +10,10 @@ export const usePortfolioPage = () => {
   const add = usePortfolioStore((s) => s.add);
   const storageError = usePortfolioStore((s) => s.storageError);
   const coins = market.data?.data ?? [];
+  const [selectedId, selectCoin] = useState("");
+  const selected = coins.find((coin) => coin.id === selectedId);
+  const quote = selected?.lastQuote;
+  const cachedPrice = Boolean(market.data?.warning || market.error || !selected?.current_price);
   const prices: Record<string, number | null | undefined> = Object.fromEntries(
     coins.map((c) => [c.id, c.current_price])
   );
@@ -27,20 +31,33 @@ export const usePortfolioPage = () => {
     event.preventDefault();
     const form = event.currentTarget;
     const fields = new FormData(form);
-    const coin = coins.find((c) => c.id === fields.get("coin"));
-    if (!coin) return;
+    if (!selected || !quote) return;
     const saved = add({
-      coin: coin.id,
-      name: coin.name,
+      coin: selected.id,
+      name: selected.name,
       quantity: Number(fields.get("quantity")),
-      price: Number(fields.get("price")),
+      price: quote.price,
       date: new Date().toISOString()
     });
     setMessage(saved ? "Покупка сохранена." : "Проверьте количество и цену покупки.");
-    if (saved) form.reset();
+    if (saved) {
+      form.reset();
+      selectCoin("");
+    }
   };
   return {
-    state: { market, queries, coins, buys, storageError, message, ...portfolio(buys, prices) },
-    functions: { submit }
+    state: {
+      market,
+      queries,
+      coins,
+      buys,
+      selected,
+      quote,
+      cachedPrice,
+      storageError,
+      message,
+      ...portfolio(buys, prices)
+    },
+    functions: { submit, selectCoin }
   };
 };
