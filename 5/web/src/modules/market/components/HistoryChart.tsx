@@ -9,6 +9,7 @@ import {
 } from "chart.js";
 import { Line } from "react-chartjs-2";
 import { money } from "@shared/lib/format";
+import { chartColors } from "./chartColors";
 Chart.register(LineElement, PointElement, LinearScale, CategoryScale, Filler, Tooltip);
 export function HistoryChart({ prices, days }: { prices: [number, number][]; days: string }) {
   const fmt = new Intl.DateTimeFormat(
@@ -26,8 +27,8 @@ export function HistoryChart({ prices, days }: { prices: [number, number][]; day
             {
               label: "Цена, USD",
               data: prices.map((p) => p[1]),
-              borderColor: "#235990",
-              backgroundColor: "rgba(70,130,185,.10)",
+              borderColor: chartColors.line,
+              backgroundColor: chartColors.area,
               fill: true,
               pointRadius: 0,
               borderWidth: 2
