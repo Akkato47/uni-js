@@ -1,0 +1,47 @@
+name: uni-js-task5
+services:
+  frontend:
+    build: ./web
+    ports:
+      - "127.0.0.1:${PORT:-8080}:80"
+    depends_on:
+      - backend
+  backend:
+    build: ./server
+    ports:
+      - "127.0.0.1:${API_PORT:-8081}:8080"
+    environment:
+      DATABASE_URL: postgres://market:${POSTGRES_PASSWORD:-market}@postgres:5432/market?sslmode=disable
+      REDIS_ADDR: redis:6379
+      COINGECKO_DEMO_API_KEY: ${COINGECKO_DEMO_API_KEY:-}
+      YANDEX_CLIENT_ID: ${YANDEX_CLIENT_ID:-}
+      YANDEX_CLIENT_SECRET: ${YANDEX_CLIENT_SECRET:-}
+      YANDEX_REDIRECT_URI: ${YANDEX_REDIRECT_URI:-http://127.0.0.1:${PORT:-8080}/api/auth/yandex/callback}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: market
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-market}
+      POSTGRES_DB: market
+    volumes:
+      - snapshots:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "market"]
+      interval: 3s
+      timeout: 3s
+      retries: 15
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--maxmemory", "64mb", "--maxmemory-policy", "allkeys-lru"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 3s
+      timeout: 3s
+      retries: 15
+volumes:
+  snapshots:
