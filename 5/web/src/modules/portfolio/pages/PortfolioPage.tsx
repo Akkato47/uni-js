@@ -1,12 +1,19 @@
+import "../portfolio.css";
 import { PurchaseForm } from "../components/PurchaseForm";
-import { money, number } from "@shared/lib/format";
+import { money } from "@shared/lib/format";
 import { Status, Skeleton } from "@shared/ui/Feedback";
 import { usePortfolioPage } from "../hooks/usePortfolioPage";
 import { Allocation } from "../components/Allocation";
+import { AccountGate } from "@modules/auth/AccountGate";
+import { PurchaseHistory } from "../components/PurchaseHistory";
 export function Portfolio() {
+  return <AccountGate>{(user) => <AccountPortfolio key={user.id} owner={user.id} />}</AccountGate>;
+}
+function AccountPortfolio({ owner }: { owner: number }) {
   const {
     state: {
       buys,
+      purchases,
       queries,
       storageError,
       market,
@@ -21,7 +28,7 @@ export function Portfolio() {
       positions
     },
     functions: { submit, selectCoin }
-  } = usePortfolioPage();
+  } = usePortfolioPage(owner);
   return (
     <>
       <h1>Портфель</h1>
@@ -61,6 +68,7 @@ export function Portfolio() {
         <section>
           <h2>Добавить покупку</h2>
           <PurchaseForm
+            busy={purchases.busy || purchases.loading}
             coins={coins}
             selected={selected}
             quote={quote}
@@ -72,35 +80,8 @@ export function Portfolio() {
         </section>
       </div>
       {market.isPending && !coins.length && <Skeleton />}
-      {buys.length > 0 && (
-        <section>
-          <h2>История покупок</h2>
-          <div className='scroll'>
-            <table>
-              <thead>
-                <tr>
-                  <th>Дата</th>
-                  <th>Монета</th>
-                  <th>Количество</th>
-                  <th>Цена покупки</th>
-                </tr>
-              </thead>
-              <tbody>
-                {buys.map((t) => (
-                  <tr key={t.id}>
-                    <td>{new Date(t.date).toLocaleDateString("ru-RU")}</td>
-                    <td>
-                      <a href={"#/coin/" + t.coin}>{t.name}</a>
-                    </td>
-                    <td>{number(t.quantity, 8)}</td>
-                    <td>{money(t.price)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </section>
-      )}
+      {purchases.loading && <Skeleton />}
+      {buys.length > 0 && <PurchaseHistory {...purchases} />}
     </>
   );
 }

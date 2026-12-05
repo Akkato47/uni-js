@@ -15,6 +15,7 @@ test("market, coin history, portfolio sync and rate limit", async ({ context, pa
   await context.route("**/api/**", async (route) => {
     const url = new URL(route.request().url()),
       path = url.pathname.slice(5);
+    if (path.startsWith("auth/") || path.startsWith("purchases")) return route.continue();
     let data: unknown;
     if (path === "market") {
       marketRequests++;
@@ -80,6 +81,19 @@ test("market, coin history, portfolio sync and rate limit", async ({ context, pa
   await page.getByLabel("Валюта").selectOption("BTC");
   await expect(page.locator("output")).toHaveText("2 BTC");
   await page.getByRole("link", { name: "Портфель" }).click();
+  const email = "kurs-test-" + crypto.randomUUID() + "@example.test";
+  const password = crypto.randomUUID();
+  await page.getByRole("button", { name: "Создать аккаунт" }).click();
+  await page.getByLabel("Электронная почта").fill(email);
+  await page.getByLabel("Пароль", { exact: true }).fill(password);
+  await page.getByRole("button", { name: "Зарегистрироваться" }).click();
+  await expect(page.getByRole("button", { name: "Выйти" })).toBeVisible();
+  await context.clearCookies({ name: "access_token" });
+  await page.reload();
+  await expect(page.getByRole("button", { name: "Выйти" })).toBeVisible();
+  expect(
+    (await context.cookies()).some((c) => c.name === "access_token" && c.httpOnly)
+  ).toBeTruthy();
   const other = await context.newPage();
   await other.goto("/#/portfolio");
   await expect(other.getByText(/Добавьте первую покупку/)).toBeVisible();
@@ -119,6 +133,22 @@ test("market, coin history, portfolio sync and rate limit", async ({ context, pa
   await other.getByRole("option", { name: "Bitcoin BTC" }).click();
   await expect(other.getByText(/Цена из кэша/)).toBeVisible();
   await expect(other.getByLabel("Цена покупки за монету, $")).toHaveValue("100");
+  await other.setViewportSize({ width: 360, height: 780 });
+  await other.getByRole("button", { name: "Изменить" }).click();
+  await other.getByLabel("Новое количество").fill("3");
+  await other.getByLabel("Новая цена, $").fill("80");
+  await other.getByRole("button", { name: "Сохранить", exact: true }).click();
+  await expect(other.locator(".totals")).toContainText("240 $");
+  await expect(other.locator(".totals")).toContainText("60 $");
+  expect(await other.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+  await other.getByRole("button", { name: "Выйти" }).click();
+  await other.getByLabel("Электронная почта").fill(email);
+  await other.getByLabel("Пароль", { exact: true }).fill(password);
+  await other.getByRole("button", { name: "Войти", exact: true }).click();
+  await expect(other.locator("tbody tr")).toContainText("80 $");
+  await other.getByRole("button", { name: "Удалить", exact: true }).click();
+  await other.getByRole("button", { name: "Да, удалить" }).click();
+  await expect(other.locator("tbody tr")).toHaveCount(0);
   await expect(page.locator("tbody tr")).toHaveCount(100);
   await page.setViewportSize({ width: 390, height: 844 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);

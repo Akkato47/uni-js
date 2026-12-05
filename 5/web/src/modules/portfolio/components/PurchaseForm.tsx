@@ -2,6 +2,7 @@ import type { FormEventHandler } from "react";
 import type { CoinData } from "@modules/market/api/queries";
 import { CoinPicker } from "./CoinPicker";
 interface Props {
+  busy: boolean;
   coins: CoinData[];
   selected?: CoinData;
   quote?: { price: number; updated: string };
@@ -11,6 +12,7 @@ interface Props {
   onSubmit: FormEventHandler<HTMLFormElement>;
 }
 export const PurchaseForm = ({
+  busy,
   coins,
   selected,
   quote,
@@ -39,7 +41,7 @@ export const PurchaseForm = ({
         {new Date(quote.updated).toLocaleString("ru-RU")}
       </p>
     )}
-    <button className='primary' disabled={!quote}>
+    <button className='primary' disabled={!quote || busy}>
       Добавить покупку
     </button>
     <p role='status'>{message}</p>
