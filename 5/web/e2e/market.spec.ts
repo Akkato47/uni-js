@@ -1,0 +1,98 @@
+import { test, expect } from "@playwright/test";
+test("market, coin history, portfolio sync and rate limit", async ({ context, page }) => {
+  const coins = Array.from({ length: 100 }, (_, index) => ({
+    id: index === 0 ? "bitcoin" : "coin-" + index,
+    name: index === 0 ? "Bitcoin" : "Coin " + index,
+    symbol: index === 0 ? "btc" : "c" + index,
+    current_price: 100 - index,
+    market_cap_rank: index + 1,
+    market_cap: 10000 - index,
+    price_change_percentage_24h: index % 2 ? 2 : -1
+  }));
+  const periods = new Set<string>();
+  let limited = false,
+    marketRequests = 0;
+  await context.route("**/api/**", async (route) => {
+    const url = new URL(route.request().url()),
+      path = url.pathname.slice(5);
+    let data: unknown;
+    if (path === "market") {
+      marketRequests++;
+      if (limited) return route.fulfill({ status: 429 });
+      data = coins;
+    } else if (path === "global")
+      data = {
+        data: {
+          total_market_cap: { usd: 10000 },
+          total_volume: { usd: 500 },
+          market_cap_percentage: { btc: 50 },
+          market_cap_change_percentage_24h_usd: 2
+        }
+      };
+    else if (path === "coin/bitcoin") data = [coins[0]];
+    else if (path === "quote/bitcoin") data = { bitcoin: { usd: 100, eur: 80, btc: 1 } };
+    else if (path === "history/bitcoin") {
+      periods.add(url.searchParams.get("days")!);
+      data = {
+        prices: [
+          [1700000000000, 90],
+          [1700003600000, 100]
+        ]
+      };
+    } else throw Error("Unexpected endpoint " + path);
+    await route.fulfill({ json: { data, updated: new Date().toISOString() } });
+  });
+  await page.clock.install();
+  await page.goto("/");
+  await expect(page.locator("tbody tr")).toHaveCount(100);
+  await page.getByText("Доля Bitcoin", { exact: true }).click();
+  await expect(page.getByText("Доля Bitcoin в общей капитализации криптовалют.")).toBeVisible();
+  await page.getByLabel("Цена до, $").fill("3");
+  await expect(page.locator("tbody tr")).toHaveCount(3);
+  await page.getByRole("button", { name: /^Цена / }).click();
+  await expect(page.locator("tbody tr").first()).toContainText("Coin 99");
+  await page.getByRole("button", { name: "Сбросить" }).click();
+  await page.getByLabel("Поиск").fill("absent");
+  await expect(page.getByText(/Совпадений нет/)).toBeVisible();
+  await page.getByLabel("Поиск").fill("bitcoin");
+  await expect(page.locator("tbody tr")).toHaveCount(1);
+  expect(marketRequests).toBe(1);
+  await page.getByRole("link", { name: /Bitcoin/ }).click();
+  for (const title of ["Неделя", "День", "Месяц", "Год"]) {
+    await page.getByRole("button", { name: title, exact: true }).click();
+    await expect(page.locator("canvas")).toBeVisible();
+  }
+  expect([...periods].sort()).toEqual(["1", "30", "365", "7"]);
+  await page.getByLabel("Количество BTC").fill("2");
+  await page.getByLabel("Валюта").selectOption("EUR");
+  await expect(page.locator("output")).toHaveText("160 EUR");
+  await page.getByLabel("Валюта").selectOption("BTC");
+  await expect(page.locator("output")).toHaveText("2 BTC");
+  await page.getByRole("link", { name: "Портфель" }).click();
+  const other = await context.newPage();
+  await other.goto("/#/portfolio");
+  await expect(other.getByText(/Добавьте первую покупку/)).toBeVisible();
+  await page.getByRole("combobox", { name: "Монета", exact: true }).selectOption("bitcoin");
+  await page.getByLabel("Количество", { exact: true }).fill("2");
+  await page.getByLabel("Цена покупки за монету, $").fill("75");
+  await page.getByRole("button", { name: "Добавить покупку" }).click();
+  await expect(other.locator(".totals")).toContainText("50 $");
+  await expect(other.locator("canvas")).toBeVisible();
+  await other.reload();
+  await expect(other.locator("tbody tr")).toHaveCount(1);
+  await page.getByRole("link", { name: "Рынок", exact: true }).click();
+  await page.getByRole("button", { name: "Сбросить" }).click();
+  await expect(page.locator("tbody tr")).toHaveCount(100);
+  await page.evaluate(() => window.scrollTo(0, 600));
+  const scroll = await page.evaluate(() => window.scrollY);
+  const before = marketRequests;
+  await page.clock.fastForward(45000);
+  await expect.poll(() => marketRequests).toBeGreaterThan(before);
+  expect(await page.evaluate(() => window.scrollY)).toBe(scroll);
+  limited = true;
+  await page.getByRole("button", { name: "Обновить" }).click();
+  await expect(page.getByRole("alert")).toContainText("ограничил запросы");
+  await expect(page.locator("tbody tr")).toHaveCount(100);
+  await page.setViewportSize({ width: 390, height: 844 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+});
