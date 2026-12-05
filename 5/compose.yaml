@@ -11,7 +11,7 @@ services:
     ports:
       - "127.0.0.1:${API_PORT:-8081}:8080"
     environment:
-      DATABASE_URL: postgres://market:market@postgres:5432/market?sslmode=disable
+      DATABASE_URL: postgres://market:${POSTGRES_PASSWORD:-market}@postgres:5432/market?sslmode=disable
       REDIS_ADDR: redis:6379
       COINGECKO_DEMO_API_KEY: ${COINGECKO_DEMO_API_KEY:-}
       YANDEX_CLIENT_ID: ${YANDEX_CLIENT_ID:-}
@@ -26,7 +26,7 @@ services:
     image: postgres:16-alpine
     environment:
       POSTGRES_USER: market
-      POSTGRES_PASSWORD: market
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-market}
       POSTGRES_DB: market
     volumes:
       - snapshots:/var/lib/postgresql/data
