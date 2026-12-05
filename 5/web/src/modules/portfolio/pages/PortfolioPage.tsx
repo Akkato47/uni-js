@@ -5,8 +5,22 @@ import { usePortfolioPage } from "../hooks/usePortfolioPage";
 import { Allocation } from "../components/Allocation";
 export function Portfolio() {
   const {
-    state: { buys, queries, storageError, market, message, coins, cost, value, pnl, positions },
-    functions: { submit }
+    state: {
+      buys,
+      queries,
+      storageError,
+      market,
+      message,
+      coins,
+      selected,
+      quote,
+      cachedPrice,
+      cost,
+      value,
+      pnl,
+      positions
+    },
+    functions: { submit, selectCoin }
   } = usePortfolioPage();
   return (
     <>
@@ -46,7 +60,15 @@ export function Portfolio() {
         </section>
         <section>
           <h2>Добавить покупку</h2>
-          <PurchaseForm coins={coins} message={message} onSubmit={submit} />
+          <PurchaseForm
+            coins={coins}
+            selected={selected}
+            quote={quote}
+            cachedPrice={cachedPrice}
+            onSelect={selectCoin}
+            message={message}
+            onSubmit={submit}
+          />
         </section>
       </div>
       {market.isPending && !coins.length && <Skeleton />}

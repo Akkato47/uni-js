@@ -31,9 +31,54 @@ const globalMarket = z.object({
 });
 export type CoinData = z.infer<typeof coin>;
 export type MetricsData = z.infer<typeof globalMarket>["data"];
+const savedQuote = z.object({ price: z.number().positive(), updated: z.iso.datetime() });
+const marketSnapshot = z.object({
+  data: z.array(coin.extend({ lastQuote: savedQuote.optional() })),
+  updated: z.iso.datetime(),
+  warning: z.string().optional()
+});
+const storageKey = "kurs.market.v1";
+
+function readMarketCache() {
+  try {
+    return marketSnapshot.safeParse(JSON.parse(localStorage.getItem(storageKey) ?? "null")).data;
+  } catch {
+    return undefined;
+  }
+}
+
 export const marketQuery = queryOptions({
   queryKey: ["market"],
-  queryFn: ({ signal }) => getSnapshot("market", coins, signal)
+  queryFn: async ({ signal }) => {
+    const cached = readMarketCache();
+    try {
+      const snapshot = await getSnapshot("market", coins, signal);
+      const previous = new Map(cached?.data.map((item) => [item.id, item.lastQuote]));
+      const data = snapshot.data.map((item) => ({
+        ...item,
+        lastQuote:
+          item.current_price != null && item.current_price > 0
+            ? { price: item.current_price, updated: snapshot.updated }
+            : previous.get(item.id)
+      }));
+      const result = { ...snapshot, data };
+      try {
+        localStorage.setItem(storageKey, JSON.stringify(result));
+      } catch {
+        /* Storage is optional. */
+      }
+      return result;
+    } catch (error) {
+      if (!cached || signal.aborted) throw error;
+      const reason =
+        error instanceof TypeError
+          ? "Нет соединения с сервером."
+          : error instanceof Error
+            ? error.message
+            : "Котировки недоступны.";
+      return { ...cached, warning: reason + " Используется кэш браузера." };
+    }
+  }
 });
 export const metricsQuery = queryOptions({
   queryKey: ["global"],

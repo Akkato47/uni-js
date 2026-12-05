@@ -497,6 +497,53 @@ th[aria-sort="descending"] button {
   color: var(--muted);
   font-size: 0.83rem;
 }
+.coin-picker {
+  position: relative;
+  margin-bottom: 12px;
+}
+.detail .coin-picker label {
+  margin-bottom: 5px;
+}
+.coin-menu {
+  position: absolute;
+  z-index: 2;
+  inset: calc(100% + 4px) 0 auto;
+  border: 1px solid var(--rule);
+  border-radius: 6px;
+  background: var(--surface);
+  box-shadow: 0 8px 24px #0008;
+}
+.coin-menu ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  max-height: min(230px, 32dvh);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.coin-menu li {
+  min-height: 44px;
+  padding: 9px 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  cursor: pointer;
+}
+.coin-menu li:hover,
+.coin-menu li.highlight {
+  background: var(--raised);
+  color: var(--amber);
+}
+.coin-menu p,
+.quote-date {
+  color: var(--muted);
+  font-size: 0.85rem;
+  padding: 8px 12px;
+}
+.quote-date {
+  padding: 0 0 12px;
+}
 .market-heading {
   display: flex;
   justify-content: space-between;
