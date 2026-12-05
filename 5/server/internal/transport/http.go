@@ -29,9 +29,12 @@ func resolve(path, days string) (domain.Resource, bool) {
 		return domain.Resource{Path: "/coins/markets?vs_currency=usd&ids=" + id, TTL: 45 * time.Second}, true
 	case "quote":
 		return domain.Resource{Path: "/simple/price?ids=" + id + "&vs_currencies=usd,eur,btc", TTL: 45 * time.Second}, true
-	case "history":
+	case "history", "candles":
 		switch days {
 		case "1", "7", "30", "365":
+			if kind == "candles" {
+				return domain.Resource{Path: "/coins/" + id + "/ohlc?vs_currency=usd&days=" + days, TTL: 15 * time.Minute}, true
+			}
 			return domain.Resource{Path: "/coins/" + id + "/market_chart?vs_currency=usd&days=" + days, TTL: 5 * time.Minute}, true
 		}
 	}

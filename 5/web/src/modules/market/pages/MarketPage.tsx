@@ -2,6 +2,7 @@ import { Status, Skeleton } from "@shared/ui/Feedback";
 import { MarketTable } from "../components/MarketTable";
 import { useMarketPage } from "../hooks/useMarketPage";
 import { Metrics } from "../components/Metrics";
+import { MarketBreadth } from "../components/MarketBreadth";
 export function Market() {
   const {
     state: { queries, market, global, rows, filters, draft },
@@ -9,7 +10,10 @@ export function Market() {
   } = useMarketPage();
   return (
     <>
-      <h1>Обзор рынка</h1>
+      <div className='market-heading'>
+        <h1>Обзор рынка</h1>
+        <MarketBreadth coins={market.data?.data ?? []} />
+      </div>
       <Status queries={queries} />
       {!global.data && global.isPending ? <Skeleton /> : <Metrics data={global.data?.data.data} />}
       <section>

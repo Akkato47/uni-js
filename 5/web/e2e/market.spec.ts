@@ -31,6 +31,11 @@ test("market, coin history, portfolio sync and rate limit", async ({ context, pa
       };
     else if (path === "coin/bitcoin") data = [coins[0]];
     else if (path === "quote/bitcoin") data = { bitcoin: { usd: 100, eur: 80, btc: 1 } };
+    else if (path === "candles/bitcoin")
+      data = [
+        [1700000000000, 95, 105, 90, 100],
+        [1700003600000, 100, 102, 85, 88]
+      ];
     else if (path === "history/bitcoin") {
       periods.add(url.searchParams.get("days")!);
       data = {
@@ -63,6 +68,12 @@ test("market, coin history, portfolio sync and rate limit", async ({ context, pa
     await expect(page.locator("canvas")).toBeVisible();
   }
   expect([...periods].sort()).toEqual(["1", "30", "365", "7"]);
+  await page.getByRole("button", { name: "Свечи" }).click();
+  await expect(page.getByRole("img", { name: "Свечной график цены в долларах" })).toBeVisible();
+  await page.getByRole("button", { name: "День", exact: true }).click();
+  await expect(page.getByText("Одна свеча · 30 минут")).toBeVisible();
+  await page.getByRole("button", { name: "Линия" }).click();
+  await expect(page.getByRole("img", { name: "История цены в долларах" })).toBeVisible();
   await page.getByLabel("Количество BTC").fill("2");
   await page.getByLabel("Валюта").selectOption("EUR");
   await expect(page.locator("output")).toHaveText("160 EUR");

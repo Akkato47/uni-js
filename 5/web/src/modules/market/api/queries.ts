@@ -2,6 +2,13 @@ import { queryOptions } from "@tanstack/react-query";
 import { z } from "zod";
 import { getSnapshot } from "@shared/api/client";
 const metric = z.number().nullish();
+const candle = z.tuple([z.number(), z.number(), z.number(), z.number(), z.number()]);
+export type Candle = z.infer<typeof candle>;
+export const candlesQuery = (id: string, days: string) =>
+  queryOptions({
+    queryKey: ["candles", id, days],
+    queryFn: ({ signal }) => getSnapshot("candles/" + id + "?days=" + days, z.array(candle), signal)
+  });
 const coin = z.object({
   id: z.string(),
   name: z.string(),

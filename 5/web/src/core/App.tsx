@@ -16,7 +16,16 @@ export function App() {
       <header>
         <nav aria-label='Основная навигация'>
           <a className='brand' href='#/'>
-            <i aria-hidden='true'>≋</i>Курс
+            <svg className='brand-mark' viewBox='0 0 24 24' aria-hidden='true'>
+              <path
+                d='M5 10v12m7-18v15m7-18v13'
+                fill='none'
+                stroke='currentColor'
+                strokeWidth='2'
+              />
+              <path d='M2 13h6v6H2zm7-5h6v7H9zm7-4h6v6h-6z' fill='currentColor' />
+            </svg>
+            Курс
           </a>
           <a href='#/' aria-current={route === "/" ? "page" : undefined}>
             Рынок
