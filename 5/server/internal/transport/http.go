@@ -58,6 +58,5 @@ func NewHandler(market *service.Market) http.Handler {
 		w.Header().Set("Content-Type", "application/json")
 		json.NewEncoder(w).Encode(item)
 	})
-	mux.Handle("GET /", http.FileServer(http.Dir("public")))
 	return mux
 }
