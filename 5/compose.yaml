@@ -14,6 +14,9 @@ services:
       DATABASE_URL: postgres://market:market@postgres:5432/market?sslmode=disable
       REDIS_ADDR: redis:6379
       COINGECKO_DEMO_API_KEY: ${COINGECKO_DEMO_API_KEY:-}
+      YANDEX_CLIENT_ID: ${YANDEX_CLIENT_ID:-}
+      YANDEX_CLIENT_SECRET: ${YANDEX_CLIENT_SECRET:-}
+      YANDEX_REDIRECT_URI: ${YANDEX_REDIRECT_URI:-http://127.0.0.1:${PORT:-8080}/api/auth/yandex/callback}
     depends_on:
       postgres:
         condition: service_healthy

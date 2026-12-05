@@ -3,12 +3,11 @@ import { useQueries, useQuery } from "@tanstack/react-query";
 import { marketQuery, quotesQuery } from "@modules/market/api/queries";
 import { usePolling } from "@shared/hooks/usePolling";
 import { portfolio } from "../lib/portfolio";
-import { usePortfolioStore } from "../store/usePortfolioStore";
-export const usePortfolioPage = () => {
+import { usePurchases } from "./usePurchases";
+export const usePortfolioPage = (owner: number) => {
   const market = useQuery(marketQuery);
-  const buys = usePortfolioStore((s) => s.buys);
-  const add = usePortfolioStore((s) => s.add);
-  const storageError = usePortfolioStore((s) => s.storageError);
+  const purchases = usePurchases(owner);
+  const { buys, add, error: storageError } = purchases;
   const coins = market.data?.data ?? [];
   const [selectedId, selectCoin] = useState("");
   const selected = coins.find((coin) => coin.id === selectedId);
@@ -27,22 +26,24 @@ export const usePortfolioPage = () => {
   const queries = [market, ...quotes];
   usePolling(() => queries.forEach((q) => void q.refetch({ cancelRefetch: false })));
   const [message, setMessage] = useState("");
-  const submit = (event: FormEvent<HTMLFormElement>) => {
+  const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const form = event.currentTarget;
     const fields = new FormData(form);
-    if (!selected || !quote) return;
-    const saved = add({
-      coin: selected.id,
-      name: selected.name,
-      quantity: Number(fields.get("quantity")),
-      price: quote.price,
-      date: new Date().toISOString()
-    });
-    setMessage(saved ? "Покупка сохранена." : "Проверьте количество и цену покупки.");
-    if (saved) {
+    if (!selected || !quote || purchases.busy) return;
+    try {
+      await add({
+        coin: selected.id,
+        name: selected.name,
+        quantity: Number(fields.get("quantity")),
+        price: quote.price,
+        date: new Date().toISOString()
+      });
+      setMessage("Покупка сохранена.");
       form.reset();
       selectCoin("");
+    } catch {
+      setMessage("");
     }
   };
   return {
@@ -51,6 +52,7 @@ export const usePortfolioPage = () => {
       queries,
       coins,
       buys,
+      purchases,
       selected,
       quote,
       cachedPrice,
