@@ -1,0 +1,109 @@
+.auth-panel {
+  max-width: 460px;
+  margin: 2rem auto;
+}
+.yandex-login { display:block; margin-top:12px; border:1px solid var(--rule); border-radius:6px; padding:10px; text-align:center; color:var(--text); }
+.auth-panel h1 {
+  font-size: 2rem;
+  margin-bottom: 1.5rem;
+}
+.auth-panel form {
+  display: grid;
+  gap: 1rem;
+}
+.auth-panel .quiet {
+  margin-top: 0.75rem;
+}
+.account-bar,
+.history-actions,
+.history-editor > div {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.account-bar {
+  justify-content: flex-end;
+  margin-bottom: 1rem;
+  overflow-wrap: anywhere;
+}
+.history-actions {
+  justify-content: flex-end;
+}
+.history-editor {
+  display: grid;
+  gap: 0.5rem;
+  max-width: 240px;
+  margin-left: auto;
+  text-align: left;
+}
+.history-editor label {
+  white-space: normal;
+}
+@media (max-width: 800px) {
+  .history table,
+  .history tbody,
+  .history tr {
+    display: block;
+  }
+  .history thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .history tr {
+    padding: 12px 0;
+    border-top: 1px solid var(--rule);
+  }
+  .history td {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 8px;
+    border: 0;
+    padding: 4px 0;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .history td[data-label]::before {
+    content: attr(data-label);
+    color: var(--muted);
+    font:
+      0.85rem "Segoe UI",
+      sans-serif;
+  }
+  .history-actions,
+  .history-editor {
+    width: 100%;
+    margin: 8px 0 0;
+    max-width: none;
+  }
+  .history-actions button,
+  .history-editor button {
+    flex: 1;
+  }
+  .account-bar {
+    justify-content: space-between;
+  }
+  .auth-panel {
+    margin: 0 auto;
+  }
+}
+@media (max-width: 520px) {
+  .detail:has(.coin-picker) section:has(.coin-picker) {
+    grid-row: 1;
+  }
+  .metrics.totals {
+    grid-template-columns: 1fr;
+  }
+  .totals > div {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .chart-toolbar {
+    gap: 0.25rem;
+  }
+}
